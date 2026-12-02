@@ -1,0 +1,52 @@
+name: Build patched Operator 1.9.7
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: StarRocks/starrocks-kubernetes-operator
+          ref: 036fdd502ee78b091b3ff18a0dcbbd083baaedc7
+          path: upstream
+      - name: Apply only four template lines
+        run: |
+          cd upstream
+          git apply --check ../operator-feproxy.patch
+          git apply ../operator-feproxy.patch
+          test "$(git diff --numstat)" = "$(printf '4\t0\tpkg/subcontrollers/feproxy/feproxy_configmap.go')"
+      - name: Exercise two FE redirects and final BE body
+        run: python3 ci-template-probe.py
+      - name: Build against the exact original base image
+        run: |
+          cat > Dockerfile.fix <<'EOF'
+          FROM golang:1.22.4 AS compiler
+          WORKDIR /go/src/app
+          COPY upstream/ .
+          RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -mod=vendor -o /app/sroperator cmd/main.go
+          FROM starrocks/operator@sha256:1dea7b3bf2e839cdba393a74db3d1f22b4c0238d8c177acf89a0d71a6a995f93
+          COPY --from=compiler /app/sroperator /sroperator
+          EOF
+          docker build -f Dockerfile.fix -t starrocks-operator-feproxy-fix:v1.9.7-20261202 .
+          docker run --rm starrocks-operator-feproxy-fix:v1.9.7-20261202 /sroperator --help > probe/operator-help.txt
+          docker save starrocks-operator-feproxy-fix:v1.9.7-20261202 | gzip -1 > operator-image.tar.gz
+          sha256sum operator-image.tar.gz > SHA256SUMS
+          docker image inspect starrocks-operator-feproxy-fix:v1.9.7-20261202 > image-receipt.json
+          git -C upstream diff > source-change.patch
+      - uses: actions/upload-artifact@v4
+        with:
+          name: operator-feproxy-fix
+          path: |
+            operator-image.tar.gz
+            SHA256SUMS
+            image-receipt.json
+            source-change.patch
+            probe/result.json
+            probe/operator-help.txt
+          compression-level: 0
