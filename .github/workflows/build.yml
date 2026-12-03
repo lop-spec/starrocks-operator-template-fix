@@ -15,12 +15,12 @@ jobs:
           repository: StarRocks/starrocks-kubernetes-operator
           ref: 036fdd502ee78b091b3ff18a0dcbbd083baaedc7
           path: upstream
-      - name: Apply only four template lines
+      - name: Apply headless first hop and preserve four header fixes
         run: |
           cd upstream
           git apply --check ../operator-feproxy.patch
           git apply ../operator-feproxy.patch
-          test "$(git diff --numstat)" = "$(printf '4\t0\tpkg/subcontrollers/feproxy/feproxy_configmap.go')"
+          test "$(git diff --numstat)" = "$(printf '5\t2\tpkg/subcontrollers/feproxy/feproxy_configmap.go')"
       - name: Exercise two FE redirects and final BE body
         run: python3 ci-template-probe.py
       - name: Build against the exact original base image
@@ -33,15 +33,15 @@ jobs:
           FROM starrocks/operator@sha256:1dea7b3bf2e839cdba393a74db3d1f22b4c0238d8c177acf89a0d71a6a995f93
           COPY --from=compiler /app/sroperator /sroperator
           EOF
-          docker build -f Dockerfile.fix -t starrocks-operator-feproxy-fix:v1.9.7-20261202 .
-          docker run --rm starrocks-operator-feproxy-fix:v1.9.7-20261202 /sroperator --help > probe/operator-help.txt
-          docker save starrocks-operator-feproxy-fix:v1.9.7-20261202 | gzip -1 > operator-image.tar.gz
+          docker build -f Dockerfile.fix -t starrocks-operator-feproxy-fix:v1.9.7-headless-20261203 .
+          docker run --rm starrocks-operator-feproxy-fix:v1.9.7-headless-20261203 /sroperator --help > probe/operator-help.txt
+          docker save starrocks-operator-feproxy-fix:v1.9.7-headless-20261203 | gzip -1 > operator-image.tar.gz
           sha256sum operator-image.tar.gz > SHA256SUMS
-          docker image inspect starrocks-operator-feproxy-fix:v1.9.7-20261202 > image-receipt.json
+          docker image inspect starrocks-operator-feproxy-fix:v1.9.7-headless-20261203 > image-receipt.json
           git -C upstream diff > source-change.patch
       - uses: actions/upload-artifact@v4
         with:
-          name: operator-feproxy-fix
+          name: operator-feproxy-headless
           path: |
             operator-image.tar.gz
             SHA256SUMS

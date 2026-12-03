@@ -1,5 +1,3 @@
-# Operator nginx template correction
+# Operator proxy headless first hop
 
-Builds upstream StarRocks Kubernetes Operator 1.9.7 at commit 036fdd502ee78b091b3ff18a0dcbbd083baaedc7 with only four template additions: upstream HTTP/1.1 and clearing Content-Length in the three body-disabled FE routes.
-
-The original runtime base is pinned by digest. No cluster credentials or deployment automation are present. CI tests two internal 307 hops, empty FE request bodies, and the intact final BE body. The artifact contains a Docker image archive, hashes and evidence.
+Builds pinned upstream Operator 1.9.7 (036fdd502ee78b091b3ff18a0dcbbd083baaedc7). The proxy now resolves the FE headless search service for its initial connection, avoiding mixed Service-VIP and Pod-IP TCP tuples across internal redirects. The four previously released HTTP/1.1 and Content-Length fixes remain. No FE/BE changes or credentials. CI exercises DNS-based first-hop resolution, two FE redirects, begin/load/prepare/commit/rollback forwarding, and intact JSON request bodies.

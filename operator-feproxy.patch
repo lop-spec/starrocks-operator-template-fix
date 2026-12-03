@@ -1,8 +1,17 @@
 diff --git a/pkg/subcontrollers/feproxy/feproxy_configmap.go b/pkg/subcontrollers/feproxy/feproxy_configmap.go
-index 4cd865f..3597925 100644
 --- a/pkg/subcontrollers/feproxy/feproxy_configmap.go
 +++ b/pkg/subcontrollers/feproxy/feproxy_configmap.go
-@@ -61,6 +61,7 @@ http {
+@@ -26,8 +26,7 @@
+ 	httpPort := rutils.GetPort(config, rutils.HTTP_PORT)
+ 
+ 	feSearchServiceName := service.SearchServiceName(src.Name, feSpec)
+-	feExternalServiceName := service.ExternalServiceName(src.Name, feSpec)
+-	proxyPass := fmt.Sprintf("http://%s.%s.%s:%d", feExternalServiceName, src.GetNamespace(), "svc.cluster.local", httpPort)
++	proxyPass := fmt.Sprintf("http://%s.%s.%s:%d", feSearchServiceName, src.GetNamespace(), "svc.cluster.local", httpPort)
+ 
+ 	resolver := feProxySpec.Resolver
+ 	if resolver == "" {
+@@ -61,6 +60,7 @@
    ignore_invalid_headers off;
    underscores_in_headers on;
    proxy_read_timeout 600s;
@@ -10,7 +19,7 @@ index 4cd865f..3597925 100644
  
    client_body_temp_path /tmp/client_temp;
    proxy_temp_path       /tmp/proxy_temp_path;
-@@ -96,6 +97,7 @@ http {
+@@ -96,6 +96,7 @@
        set $fe_service "%[2]s";
        proxy_pass $fe_service;
        proxy_pass_request_body off;
@@ -18,7 +27,7 @@ index 4cd865f..3597925 100644
        proxy_set_header Expect $http_expect;
        proxy_set_header Host $host;
        proxy_set_header X-Real-IP $remote_addr;
-@@ -107,6 +109,7 @@ http {
+@@ -107,6 +108,7 @@
        set $fe_service "%[2]s";
        proxy_pass $fe_service;
        proxy_pass_request_body off;
@@ -26,7 +35,7 @@ index 4cd865f..3597925 100644
        proxy_set_header Expect $http_expect;
        proxy_set_header Host $host;
        proxy_set_header X-Real-IP $remote_addr;
-@@ -128,6 +131,7 @@ http {
+@@ -128,6 +130,7 @@
        proxy_pass $redirect_uri;
        proxy_set_header Expect $http_expect;
        proxy_pass_request_body off;
